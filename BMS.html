@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tkaar BMS</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="box" id="loginBox">
+    <h2>🔋 Tkaar</h2>
+    <p>Battery Management System</p>
+    <input type="text" id="username" placeholder="Username / Email">
+    <input type="password" id="password" placeholder="Password">
+    <button onclick="doLogin()">Login</button>
+    <p id="loginMsg" class="error"></p>
+    <p id="loginSuccess" class="success"></p>
+    <p class="hint">New user? <a href="#" onclick="showRegister()">Create Account</a></p>
+    <p class="hint">Demo: saravana12 / 1234</p>
+  </div>
+
+  <div class="box hidden" id="registerBox">
+    <h2>Create Account</h2>
+    <p>Enter your details to receive a verification email</p>
+    <input type="text" id="regName" placeholder="Full Name">
+    <input type="tel" id="regMobile" placeholder="Mobile Number (10 digits)">
+    <input type="email" id="regEmail" placeholder="Email Address">
+    <button onclick="doCreateAccount()">Create</button>
+    <p id="regMsg" class="error"></p>
+    <p class="hint">Already have an account? <a href="#" onclick="showLogin()">Login</a></p>
+  </div>
+
+  <div class="box hidden" id="verifyEmailBox">
+    <h2>📧 Check Your Email</h2>
+    <p>A verification email has been sent from our company email to <b id="sentToEmail"></b>.</p>
+    <p class="hint">Please check your inbox (and spam folder) and click the verification link to set your Strong Password.</p>
+    <p id="emailStatusMsg" class="error"></p>
+    <button onclick="showLogin()">Back to Login</button>
+    <p class="hint" style="margin-top: 12px;">Wrong email? <a href="#" onclick="showRegister()">Go Back</a></p>
+  </div>
+
+  <div class="box hidden" id="credentialsBox">
+    <h2>🔐 Create Login Credentials</h2>
+    <p>Email verified! Set your Strong Password</p>
+    <input type="text" id="newUsername" placeholder="Email (Username)" readonly>
+    <input type="password" id="newPassword" placeholder="Enter Strong Password" oninput="updatePasswordRules()">
+    <input type="password" id="confirmPassword" placeholder="Retype Password" oninput="updatePasswordRules()">
+    <ul class="pwRules" id="pwRules">
+      <li id="ruleLen">At least 8 characters</li>
+      <li id="ruleUpper">At least 1 uppercase letter (A-Z)</li>
+      <li id="ruleLower">At least 1 lowercase letter (a-z)</li>
+      <li id="ruleNum">At least 1 number (0-9)</li>
+      <li id="ruleSpec">At least 1 special character (!@#$%^&amp;*)</li>
+      <li id="ruleMatch">Passwords match</li>
+    </ul>
+    <button id="createCredBtn" onclick="doCompleteSignup()">Create</button>
+    <p id="credMsg" class="error"></p>
+    <p id="credSuccess" class="success"></p>
+  </div>
+
+  <div class="box dash hidden" id="dashBox">
+    <h2>🔋 BMS Dashboard</h2>
+
+    <div class="masterCard">
+      <h3>⚡ MASTER PACK 20</h3>
+      <div class="masterRow">
+        <div><span>TOTAL VOLTAGE</span><b id="masterV">1020 V</b></div>
+        <div><span>TOTAL CURRENT</span><b id="masterI">12.5 A</b></div>
+        <div><span>TEMPERATURE</span><b id="masterTemp">32.5 °C</b></div>
+      </div>
+    </div>
+
+    <button onclick="showPackList()">View 19 Packs</button>
+    <button class="logout" onclick="location.reload()">Logout</button>
+  </div>
+
+  <div class="box dash hidden" id="packListBox">
+    <h2>Select Pack</h2>
+    <p>Pack 1 to 19</p>
+    <div class="packs" id="packGrid"></div>
+    <button onclick="backToMaster()">Back</button>
+  </div>
+
+  <div class="box dash hidden" id="packDetailBox">
+    <h2 id="packTitle">Pack 1</h2>
+    <p>Live Battery Monitoring</p>
+
+    <div class="top">
+      <div class="card"><span>PACK VOLTAGE</span><b id="packV">51.2 V</b></div>
+      <div class="card"><span>PACK CURRENT</span><b id="packI">12.5 A</b></div>
+      <div class="card" id="tempCard"><span>TEMPERATURE</span><b id="temp">32.5 °C</b></div>
+    </div>
+
+    <div id="cellSection">
+      <h3>Cell Voltage - 16 Cells</h3>
+      <div class="cells" id="cellGrid"></div>
+    </div>
+
+    <button onclick="backToDashboard()">Back</button>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
