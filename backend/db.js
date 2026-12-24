@@ -28,6 +28,8 @@ function createPool(connectionString = process.env.DATABASE_URL) {
   return new Pool({
     connectionString,
     ssl: buildSslOption(connectionString),
+    max: 5,
+    idleTimeoutMillis: 10000,
   });
 }
 

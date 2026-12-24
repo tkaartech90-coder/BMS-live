@@ -10,7 +10,12 @@ var EMAILJS_CONFIG = {
 var ENV = window.__ENV__ || {};
 var SUPABASE_URL = ENV.SUPABASE_URL || '';
 var SUPABASE_PUBLISHABLE_KEY = ENV.SUPABASE_PUBLISHABLE_KEY || '';
-var API_BASE = window.location.protocol === 'file:' ? 'http://localhost:3000' : '';
+var isLocalStaticPreview =
+  window.location.protocol === 'file:' ||
+  ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') &&
+    window.location.port &&
+    window.location.port !== '3000');
+var API_BASE = isLocalStaticPreview ? 'http://localhost:3000' : '';
 
 var pendingUser = null;
 var activeVerifyToken = null;
