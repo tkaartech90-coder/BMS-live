@@ -74,6 +74,10 @@ async function initDb(customPool) {
     );
   `);
 
+  // Lock down public Data API access (sb_publishable_...) while backend postgres role retains access
+  await pool.query(`ALTER TABLE users ENABLE ROW LEVEL SECURITY;`);
+  await pool.query(`ALTER TABLE pending_verifications ENABLE ROW LEVEL SECURITY;`);
+
   const demoHash = await bcrypt.hash(DEMO_PASSWORD, SALT_ROUNDS);
   await pool.query(
     `INSERT INTO users (username, name, password_hash, verified)

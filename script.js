@@ -7,6 +7,9 @@ var EMAILJS_CONFIG = {
   templateId: 'template_q6rrzj8'
 };
 
+var ENV = window.__ENV__ || {};
+var SUPABASE_URL = ENV.SUPABASE_URL || '';
+var SUPABASE_PUBLISHABLE_KEY = ENV.SUPABASE_PUBLISHABLE_KEY || '';
 var API_BASE = window.location.protocol === 'file:' ? 'http://localhost:3000' : '';
 
 var pendingUser = null;

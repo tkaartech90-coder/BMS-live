@@ -12,7 +12,7 @@ function createInMemoryPgPool() {
   async function runQuery(sql, params = []) {
     const q = sql.trim().replace(/\s+/g, ' ');
 
-    if (q.startsWith('CREATE TABLE IF NOT EXISTS')) {
+    if (q.startsWith('CREATE TABLE IF NOT EXISTS') || q.startsWith('ALTER TABLE ')) {
       return { rows: [] };
     }
     if (q === 'SELECT 1') {
@@ -147,6 +147,31 @@ test('buildSslOption handles local and hosted connection strings', () => {
     db.buildSslOption('postgresql://user:pw@roundhouse.proxy.rlwy.net:12345/railway'),
     { rejectUnauthorized: false }
   );
+});
+
+test('env.js exposes only public Supabase config and never DATABASE_URL', async () => {
+  const prevUrl = process.env.SUPABASE_URL;
+  const prevKey = process.env.SUPABASE_PUBLISHABLE_KEY;
+  const prevDb = process.env.DATABASE_URL;
+  process.env.SUPABASE_URL = 'https://example.supabase.co';
+  process.env.SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_test_key';
+  process.env.DATABASE_URL = 'postgresql://secret:password@localhost:5432/bms';
+
+  const { server, baseUrl } = await startTestServer();
+  try {
+    const res = await fetch(`${baseUrl}/env.js`);
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('content-type') || '', /application\/javascript/);
+    const body = await res.text();
+    assert.match(body, /https:\/\/example\.supabase\.co/);
+    assert.match(body, /sb_publishable_test_key/);
+    assert.equal(body.includes('secret:password'), false);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    process.env.SUPABASE_URL = prevUrl;
+    process.env.SUPABASE_PUBLISHABLE_KEY = prevKey;
+    process.env.DATABASE_URL = prevDb;
+  }
 });
 
 test('full verified registration and login flow persists user credentials', async () => {

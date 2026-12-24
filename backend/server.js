@@ -1,6 +1,9 @@
 const crypto = require('crypto');
 const path = require('path');
-require('dotenv').config({ path: path.join(__dirname, '.env') });
+const dotenv = require('dotenv');
+
+dotenv.config({ path: path.join(__dirname, '.env') });
+dotenv.config({ path: path.join(__dirname, '..', '.env') });
 
 const express = require('express');
 const cors = require('cors');
@@ -15,6 +18,16 @@ app.use(express.static(ROOT_DIR));
 
 app.get('/', (req, res) => {
   res.sendFile(path.join(ROOT_DIR, 'BMS.html'));
+});
+
+app.get('/env.js', (req, res) => {
+  const publicEnv = {
+    SUPABASE_URL: process.env.SUPABASE_URL || '',
+    SUPABASE_PUBLISHABLE_KEY: process.env.SUPABASE_PUBLISHABLE_KEY || '',
+  };
+  res.set('Content-Type', 'application/javascript; charset=utf-8');
+  res.set('Cache-Control', 'no-store');
+  res.send('window.__ENV__ = ' + JSON.stringify(publicEnv) + ';');
 });
 
 function isStrongPassword(password) {
