@@ -7,6 +7,8 @@ var EMAILJS_CONFIG = {
   templateId: 'template_q6rrzj8'
 };
 
+var API_BASE = window.location.protocol === 'file:' ? 'http://localhost:3000' : '';
+
 var pendingUser = null;
 var activeVerifyToken = null;
 
@@ -18,11 +20,14 @@ function isEmailJSConfigured() {
   );
 }
 
-function generateToken() {
-  if (window.crypto && window.crypto.randomUUID) {
-    return window.crypto.randomUUID();
-  }
-  return 'tok_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+function apiFetch(path, options) {
+  return fetch(API_BASE + path, options).then(function(res) {
+    return res.json().catch(function() {
+      return {};
+    }).then(function(data) {
+      return { ok: res.ok, status: res.status, data: data };
+    });
+  });
 }
 
 function showScreen(id) {
@@ -63,14 +68,6 @@ function doCreateAccount() {
     return;
   }
 
-  var users = JSON.parse(localStorage.getItem('users') || '{}');
-  for (var key in users) {
-    if (users[key] && users[key].email && users[key].email.toLowerCase() === email.toLowerCase()) {
-      msg.textContent = "An account with this email already exists";
-      return;
-    }
-  }
-
   if (!isEmailJSConfigured()) {
     msg.textContent = "EmailJS is not configured yet. Add your Public Key, Service ID, and Template ID in script.js.";
     return;
@@ -81,34 +78,39 @@ function doCreateAccount() {
     return;
   }
 
-  var token = generateToken();
-  var pendingMap = JSON.parse(localStorage.getItem('pendingVerifications') || '{}');
-  pendingMap[token] = {
-    name: name,
-    mobile: mobile,
-    email: email,
-    createdAt: Date.now()
-  };
-  localStorage.setItem('pendingVerifications', JSON.stringify(pendingMap));
+  msg.textContent = "Creating verification link...";
 
-  var payload = btoa(unescape(encodeURIComponent(JSON.stringify({ name: name, mobile: mobile, email: email }))));
-  var verifyLink = window.location.origin + window.location.pathname + '?verify=' + encodeURIComponent(token) + '&d=' + encodeURIComponent(payload);
+  apiFetch('/api/register/start', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: name, mobile: mobile, email: email })
+  }).then(function(result) {
+    if (!result.ok || !result.data.success) {
+      msg.textContent = result.data.message || "Unable to create account";
+      return;
+    }
 
-  msg.textContent = "Sending verification email...";
+    var token = result.data.token;
+    var verifyLink = window.location.origin + window.location.pathname + '?verify=' + encodeURIComponent(token);
 
-  emailjs.init({ publicKey: EMAILJS_CONFIG.publicKey });
-  emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.templateId, {
-    to_email: email,
-    to_name: name,
-    user_mobile: mobile,
-    verify_link: verifyLink
-  }).then(function() {
-    msg.textContent = '';
-    document.getElementById('sentToEmail').textContent = email;
-    document.getElementById('emailStatusMsg').textContent = '';
-    showScreen('verifyEmailBox');
-  }, function(err) {
-    msg.textContent = "Failed to send email: " + (err && err.text ? err.text : "Check EmailJS config");
+    msg.textContent = "Sending verification email...";
+
+    emailjs.init({ publicKey: EMAILJS_CONFIG.publicKey });
+    emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.templateId, {
+      to_email: email,
+      to_name: name,
+      user_mobile: mobile,
+      verify_link: verifyLink
+    }).then(function() {
+      msg.textContent = '';
+      document.getElementById('sentToEmail').textContent = email;
+      document.getElementById('emailStatusMsg').textContent = '';
+      showScreen('verifyEmailBox');
+    }, function(err) {
+      msg.textContent = "Failed to send email: " + (err && err.text ? err.text : "Check EmailJS config");
+    });
+  }).catch(function() {
+    msg.textContent = "Unable to connect to server. Please try again.";
   });
 }
 
@@ -119,38 +121,28 @@ function handleVerificationFromUrl() {
     return;
   }
 
-  var usedTokens = JSON.parse(localStorage.getItem('usedVerifyTokens') || '{}');
-  if (usedTokens[token]) {
-    showLogin('');
-    document.getElementById('loginMsg').textContent = "This verification link has already been used. Please login.";
-    return;
-  }
-
-  var pendingMap = JSON.parse(localStorage.getItem('pendingVerifications') || '{}');
-  var record = pendingMap[token];
-  if (!record && params.get('d')) {
-    try {
-      record = JSON.parse(decodeURIComponent(escape(atob(params.get('d')))));
-    } catch (e) {
-      record = null;
+  apiFetch('/api/register/verify/' + encodeURIComponent(token)).then(function(result) {
+    if (!result.ok || !result.data.success) {
+      showLogin('');
+      document.getElementById('loginMsg').textContent =
+        result.data.message || "Invalid or expired verification link. Please create an account again.";
+      return;
     }
-  }
-  if (!record) {
-    showLogin('');
-    document.getElementById('loginMsg').textContent = "Invalid or expired verification link. Please create an account again.";
-    return;
-  }
 
-  pendingUser = record;
-  activeVerifyToken = token;
-  document.getElementById('newUsername').value = record.email || '';
-  document.getElementById('newPassword').value = '';
-  document.getElementById('confirmPassword').value = '';
-  document.getElementById('credMsg').textContent = '';
-  document.getElementById('credSuccess').textContent = '';
-  document.getElementById('createCredBtn').disabled = false;
-  updatePasswordRules();
-  showScreen('credentialsBox');
+    pendingUser = result.data;
+    activeVerifyToken = token;
+    document.getElementById('newUsername').value = result.data.email || '';
+    document.getElementById('newPassword').value = '';
+    document.getElementById('confirmPassword').value = '';
+    document.getElementById('credMsg').textContent = '';
+    document.getElementById('credSuccess').textContent = '';
+    document.getElementById('createCredBtn').disabled = false;
+    updatePasswordRules();
+    showScreen('credentialsBox');
+  }).catch(function() {
+    showLogin('');
+    document.getElementById('loginMsg').textContent = "Unable to verify link with server. Please try again.";
+  });
 }
 
 function getPasswordChecks(pw) {
@@ -176,7 +168,7 @@ function updatePasswordRules() {
 }
 
 function doCompleteSignup() {
-  if (!pendingUser) {
+  if (!pendingUser || !activeVerifyToken) {
     showRegister();
     return;
   }
@@ -186,6 +178,7 @@ function doCompleteSignup() {
   var cp = document.getElementById('confirmPassword').value;
   var msg = document.getElementById('credMsg');
   var okMsg = document.getElementById('credSuccess');
+  var btn = document.getElementById('createCredBtn');
   msg.textContent = '';
   okMsg.textContent = '';
 
@@ -205,49 +198,40 @@ function doCompleteSignup() {
     return;
   }
 
-  var users = JSON.parse(localStorage.getItem('users') || '{}');
-  if (users[u] || u === 'saravana12') {
-    msg.textContent = "Username already exists";
-    return;
-  }
+  btn.disabled = true;
 
-  users[u] = {
-    name: pendingUser.name,
-    mobile: pendingUser.mobile,
-    email: pendingUser.email,
-    password: p,
-    verified: true
-  };
-  localStorage.setItem('users', JSON.stringify(users));
-
-  if (activeVerifyToken) {
-    var pendingMap = JSON.parse(localStorage.getItem('pendingVerifications') || '{}');
-    delete pendingMap[activeVerifyToken];
-    localStorage.setItem('pendingVerifications', JSON.stringify(pendingMap));
-
-    var usedTokens = JSON.parse(localStorage.getItem('usedVerifyTokens') || '{}');
-    usedTokens[activeVerifyToken] = true;
-    localStorage.setItem('usedVerifyTokens', JSON.stringify(usedTokens));
+  apiFetch('/api/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token: activeVerifyToken, password: p })
+  }).then(function(result) {
+    if (!result.ok || !result.data.success) {
+      btn.disabled = false;
+      msg.textContent = result.data.message || "Could not create account";
+      return;
+    }
 
     activeVerifyToken = null;
-  }
-  pendingUser = null;
+    pendingUser = null;
 
-  if (window.history && window.history.replaceState) {
-    window.history.replaceState({}, document.title, window.location.pathname);
-  }
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
 
-  document.getElementById('regName').value = '';
-  document.getElementById('regMobile').value = '';
-  document.getElementById('regEmail').value = '';
-  document.getElementById('username').value = u;
-  document.getElementById('password').value = '';
-  document.getElementById('createCredBtn').disabled = true;
+    document.getElementById('regName').value = '';
+    document.getElementById('regMobile').value = '';
+    document.getElementById('regEmail').value = '';
+    document.getElementById('username').value = (result.data.user && result.data.user.email) || u;
+    document.getElementById('password').value = '';
 
-  okMsg.textContent = "✅ Account successfully created! Redirecting to Login...";
-  setTimeout(function() {
-    showLogin("Account successfully created! Please login.");
-  }, 1500);
+    okMsg.textContent = "✅ Account successfully created! Redirecting to Login...";
+    setTimeout(function() {
+      showLogin("Account successfully created! Please login.");
+    }, 1500);
+  }).catch(function() {
+    btn.disabled = false;
+    msg.textContent = "Unable to connect to server. Please try again.";
+  });
 }
 
 function doLogin() {
@@ -256,18 +240,28 @@ function doLogin() {
   var msg = document.getElementById('loginMsg');
   document.getElementById('loginSuccess').textContent = '';
 
-  var users = JSON.parse(localStorage.getItem('users') || '{}');
-  var demoOk = (u === 'saravana12' && p === '1234');
-  var stored = users[u] || users[u.toLowerCase()];
-  var userOk = stored && (typeof stored === 'string' ? stored === p : stored.password === p);
-
-  if (demoOk || userOk) {
-    msg.textContent = '';
-    showScreen('dashBox');
-    buildPacks();
-  } else {
-    msg.textContent = "Wrong username or password";
+  if (!u || !p) {
+    msg.textContent = "Please enter username and password";
+    return;
   }
+
+  msg.textContent = "Signing in...";
+
+  apiFetch('/api/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: u, password: p })
+  }).then(function(result) {
+    if (result.ok && result.data.success) {
+      msg.textContent = '';
+      showScreen('dashBox');
+      buildPacks();
+    } else {
+      msg.textContent = result.data.message || "Wrong username or password";
+    }
+  }).catch(function() {
+    msg.textContent = "Unable to connect to server. Please try again.";
+  });
 }
 
 function showPackList() {
