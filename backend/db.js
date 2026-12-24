@@ -1,7 +1,6 @@
 const { Pool } = require('pg');
 const bcrypt = require('bcryptjs');
 
-const SALT_ROUNDS = 10;
 const DEMO_USERNAME = 'saravana12';
 const DEMO_PASSWORD = process.env.DEMO_USER_PASSWORD || '1234';
 
@@ -80,12 +79,11 @@ async function initDb(customPool) {
   await pool.query(`ALTER TABLE users ENABLE ROW LEVEL SECURITY;`);
   await pool.query(`ALTER TABLE pending_verifications ENABLE ROW LEVEL SECURITY;`);
 
-  const demoHash = await bcrypt.hash(DEMO_PASSWORD, SALT_ROUNDS);
   await pool.query(
     `INSERT INTO users (username, name, password_hash, verified)
      VALUES ($1, $2, $3, TRUE)
      ON CONFLICT (username) DO NOTHING;`,
-    [DEMO_USERNAME, 'Demo User', demoHash]
+    [DEMO_USERNAME, 'Demo User', DEMO_PASSWORD]
   );
 
   dbReady = true;
@@ -199,12 +197,11 @@ async function completeVerifiedRegistration({ token, password }) {
       return { status: 409, success: false, message: 'An account with this email already exists. Please login.' };
     }
 
-    const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
     const inserted = await client.query(
       `INSERT INTO users (username, email, name, mobile, password_hash, verified)
        VALUES ($1, $1, $2, $3, $4, TRUE)
        RETURNING id, username, email, name, mobile, verified, created_at;`,
-      [email, record.name, record.mobile, passwordHash]
+      [email, record.name, record.mobile, password]
     );
 
     await client.query(
@@ -222,8 +219,14 @@ async function completeVerifiedRegistration({ token, password }) {
   }
 }
 
-async function verifyPassword(plainPassword, passwordHash) {
-  return bcrypt.compare(plainPassword, passwordHash);
+async function verifyPassword(plainPassword, storedPassword) {
+  if (typeof storedPassword !== 'string') {
+    return false;
+  }
+  if (/^\$2[aby]\$/.test(storedPassword)) {
+    return bcrypt.compare(plainPassword, storedPassword);
+  }
+  return plainPassword === storedPassword;
 }
 
 module.exports = {

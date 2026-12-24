@@ -260,6 +260,10 @@ test('full verified registration and login flow persists user credentials', asyn
       body: JSON.stringify({ username: 'alice@example.com', password: 'WrongPassword@1' }),
     });
     assert.equal(badLogin.status, 401);
+
+    // 10. Newly registered password is stored without hashing
+    const aliceRow = await db.findUserByLogin('alice@example.com');
+    assert.equal(aliceRow.password_hash, 'MyPassword@1');
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
