@@ -199,7 +199,7 @@ app.post('/api/login', ensureDb, async (req, res) => {
       return res.status(401).json({ success: false, message: 'Wrong username or password' });
     }
 
-    const match = await db.verifyPassword(password, user.password_hash);
+    const match = await db.verifyPassword(password, user.password);
     if (!match) {
       return res.status(401).json({ success: false, message: 'Wrong username or password' });
     }

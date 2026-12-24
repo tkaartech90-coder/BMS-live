@@ -12,14 +12,14 @@ function createInMemoryPgPool() {
   async function runQuery(sql, params = []) {
     const q = sql.trim().replace(/\s+/g, ' ');
 
-    if (q.startsWith('CREATE TABLE IF NOT EXISTS') || q.startsWith('ALTER TABLE ')) {
+    if (q.startsWith('CREATE TABLE IF NOT EXISTS') || q.startsWith('ALTER TABLE ') || q.startsWith('DO $$')) {
       return { rows: [] };
     }
     if (q === 'SELECT 1') {
       return { rows: [{ '?column?': 1 }] };
     }
     if (q.startsWith('INSERT INTO users') && q.includes('ON CONFLICT (username) DO NOTHING')) {
-      const [username, name, passwordHash] = params;
+      const [username, name, password] = params;
       if (!users.find((u) => u.username.toLowerCase() === username.toLowerCase())) {
         users.push({
           id: nextId++,
@@ -27,14 +27,14 @@ function createInMemoryPgPool() {
           email: null,
           name,
           mobile: null,
-          password_hash: passwordHash,
+          password,
           verified: true,
           created_at: new Date().toISOString(),
         });
       }
       return { rows: [] };
     }
-    if (q.startsWith('SELECT id, username, email, name, mobile, password_hash, verified, created_at FROM users')) {
+    if (q.startsWith('SELECT id, username, email, name, mobile, password, verified, created_at FROM users')) {
       const id = params[0];
       const found = users.find(
         (u) =>
@@ -82,15 +82,15 @@ function createInMemoryPgPool() {
       );
       return { rows: found ? [{ id: found.id }] : [] };
     }
-    if (q.startsWith('INSERT INTO users (username, email, name, mobile, password_hash, verified)')) {
-      const [email, name, mobile, passwordHash] = params;
+    if (q.startsWith('INSERT INTO users (username, email, name, mobile, password, verified)')) {
+      const [email, name, mobile, password] = params;
       const row = {
         id: nextId++,
         username: email,
         email,
         name,
         mobile,
-        password_hash: passwordHash,
+        password,
         verified: true,
         created_at: new Date().toISOString(),
       };
@@ -263,7 +263,7 @@ test('full verified registration and login flow persists user credentials', asyn
 
     // 10. Newly registered password is stored without hashing
     const aliceRow = await db.findUserByLogin('alice@example.com');
-    assert.equal(aliceRow.password_hash, 'MyPassword@1');
+    assert.equal(aliceRow.password, 'MyPassword@1');
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }

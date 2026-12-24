@@ -57,10 +57,25 @@ async function initDb(customPool) {
       email VARCHAR(255) UNIQUE,
       name VARCHAR(255),
       mobile VARCHAR(20),
-      password_hash TEXT NOT NULL,
+      password TEXT NOT NULL,
       verified BOOLEAN NOT NULL DEFAULT TRUE,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+  `);
+
+  await pool.query(`
+    DO $$
+    BEGIN
+      IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'password_hash'
+      ) AND NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'password'
+      ) THEN
+        ALTER TABLE users RENAME COLUMN password_hash TO password;
+      END IF;
+    END $$;
   `);
 
   await pool.query(`
@@ -80,7 +95,7 @@ async function initDb(customPool) {
   await pool.query(`ALTER TABLE pending_verifications ENABLE ROW LEVEL SECURITY;`);
 
   await pool.query(
-    `INSERT INTO users (username, name, password_hash, verified)
+    `INSERT INTO users (username, name, password, verified)
      VALUES ($1, $2, $3, TRUE)
      ON CONFLICT (username) DO NOTHING;`,
     [DEMO_USERNAME, 'Demo User', DEMO_PASSWORD]
@@ -111,7 +126,7 @@ async function findUserByLogin(identifier) {
     return null;
   }
   const { rows } = await pool.query(
-    `SELECT id, username, email, name, mobile, password_hash, verified, created_at
+    `SELECT id, username, email, name, mobile, password, verified, created_at
      FROM users
      WHERE LOWER(username) = $1 OR LOWER(email) = $1
      LIMIT 1;`,
@@ -198,7 +213,7 @@ async function completeVerifiedRegistration({ token, password }) {
     }
 
     const inserted = await client.query(
-      `INSERT INTO users (username, email, name, mobile, password_hash, verified)
+      `INSERT INTO users (username, email, name, mobile, password, verified)
        VALUES ($1, $1, $2, $3, $4, TRUE)
        RETURNING id, username, email, name, mobile, verified, created_at;`,
       [email, record.name, record.mobile, password]
