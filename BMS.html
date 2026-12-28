@@ -3,101 +3,193 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Tkaar BMS</title>
+  <title>Tkaar BMS — Battery Monitoring System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <div class="box" id="loginBox">
-    <h2>🔋 Tkaar</h2>
-    <p>Battery Management System</p>
-    <input type="text" id="username" placeholder="Username / Email">
-    <input type="password" id="password" placeholder="Password">
-    <button onclick="doLogin()">Login</button>
-    <p id="loginMsg" class="error"></p>
-    <p id="loginSuccess" class="success"></p>
-    <p class="hint">New user? <a href="#" onclick="showRegister()">Create Account</a></p>
-    <p class="hint">Demo: saravana12 / 1234</p>
+  <!-- Auth Screens -->
+  <div class="auth-wrap" id="authWrap">
+    <div class="box" id="loginBox">
+      <div class="brand-badge">⚡ LIVE TELEMETRY</div>
+      <h2>🔋 Tkaar BMS</h2>
+      <p class="subtitle">Battery Management &amp; Cell Monitoring</p>
+      <input type="text" id="username" placeholder="Username / Email">
+      <input type="password" id="password" placeholder="Password" onkeydown="if(event.key==='Enter') doLogin()">
+      <button class="btn-primary" onclick="doLogin()">Sign In</button>
+      <p id="loginMsg" class="error"></p>
+      <p id="loginSuccess" class="success"></p>
+      <p class="hint">New user? <a href="#" onclick="showRegister(); return false;">Create Account</a></p>
+      <p class="hint demo-chip">Demo: <code>saravana12</code> / <code>1234</code></p>
+    </div>
+
+    <div class="box hidden" id="registerBox">
+      <h2>Create Account</h2>
+      <p class="subtitle">Enter your details to receive a verification email</p>
+      <input type="text" id="regName" placeholder="Full Name">
+      <input type="tel" id="regMobile" placeholder="Mobile Number (10 digits)">
+      <input type="email" id="regEmail" placeholder="Email Address">
+      <button class="btn-primary" onclick="doCreateAccount()">Create Account</button>
+      <p id="regMsg" class="error"></p>
+      <p class="hint">Already have an account? <a href="#" onclick="showLogin(); return false;">Sign In</a></p>
+    </div>
+
+    <div class="box hidden" id="verifyEmailBox">
+      <h2>📧 Check Your Email</h2>
+      <p class="subtitle">A verification email has been sent to <b id="sentToEmail"></b>.</p>
+      <p class="hint">Check your inbox (and spam folder) and click the verification link to set your Strong Password.</p>
+      <p id="emailStatusMsg" class="error"></p>
+      <button class="btn-primary" onclick="showLogin()">Back to Login</button>
+      <p class="hint" style="margin-top: 12px;">Wrong email? <a href="#" onclick="showRegister(); return false;">Go Back</a></p>
+    </div>
+
+    <div class="box hidden" id="credentialsBox">
+      <h2>🔐 Create Login Credentials</h2>
+      <p class="subtitle">Email verified! Set your Strong Password</p>
+      <input type="text" id="newUsername" placeholder="Email (Username)" readonly>
+      <input type="password" id="newPassword" placeholder="Enter Strong Password" oninput="updatePasswordRules()">
+      <input type="password" id="confirmPassword" placeholder="Retype Password" oninput="updatePasswordRules()">
+      <ul class="pwRules" id="pwRules">
+        <li id="ruleLen">At least 8 characters</li>
+        <li id="ruleUpper">At least 1 uppercase letter (A-Z)</li>
+        <li id="ruleLower">At least 1 lowercase letter (a-z)</li>
+        <li id="ruleNum">At least 1 number (0-9)</li>
+        <li id="ruleSpec">At least 1 special character (!@#$%^&amp;*)</li>
+        <li id="ruleMatch">Passwords match</li>
+      </ul>
+      <button class="btn-primary" id="createCredBtn" onclick="doCompleteSignup()">Create</button>
+      <p id="credMsg" class="error"></p>
+      <p id="credSuccess" class="success"></p>
+    </div>
   </div>
 
-  <div class="box hidden" id="registerBox">
-    <h2>Create Account</h2>
-    <p>Enter your details to receive a verification email</p>
-    <input type="text" id="regName" placeholder="Full Name">
-    <input type="tel" id="regMobile" placeholder="Mobile Number (10 digits)">
-    <input type="email" id="regEmail" placeholder="Email Address">
-    <button onclick="doCreateAccount()">Create</button>
-    <p id="regMsg" class="error"></p>
-    <p class="hint">Already have an account? <a href="#" onclick="showLogin()">Login</a></p>
-  </div>
-
-  <div class="box hidden" id="verifyEmailBox">
-    <h2>📧 Check Your Email</h2>
-    <p>A verification email has been sent from our company email to <b id="sentToEmail"></b>.</p>
-    <p class="hint">Please check your inbox (and spam folder) and click the verification link to set your Strong Password.</p>
-    <p id="emailStatusMsg" class="error"></p>
-    <button onclick="showLogin()">Back to Login</button>
-    <p class="hint" style="margin-top: 12px;">Wrong email? <a href="#" onclick="showRegister()">Go Back</a></p>
-  </div>
-
-  <div class="box hidden" id="credentialsBox">
-    <h2>🔐 Create Login Credentials</h2>
-    <p>Email verified! Set your Strong Password</p>
-    <input type="text" id="newUsername" placeholder="Email (Username)" readonly>
-    <input type="password" id="newPassword" placeholder="Enter Strong Password" oninput="updatePasswordRules()">
-    <input type="password" id="confirmPassword" placeholder="Retype Password" oninput="updatePasswordRules()">
-    <ul class="pwRules" id="pwRules">
-      <li id="ruleLen">At least 8 characters</li>
-      <li id="ruleUpper">At least 1 uppercase letter (A-Z)</li>
-      <li id="ruleLower">At least 1 lowercase letter (a-z)</li>
-      <li id="ruleNum">At least 1 number (0-9)</li>
-      <li id="ruleSpec">At least 1 special character (!@#$%^&amp;*)</li>
-      <li id="ruleMatch">Passwords match</li>
-    </ul>
-    <button id="createCredBtn" onclick="doCompleteSignup()">Create</button>
-    <p id="credMsg" class="error"></p>
-    <p id="credSuccess" class="success"></p>
-  </div>
-
-  <div class="box dash hidden" id="dashBox">
-    <h2>🔋 BMS Dashboard</h2>
-
-    <div class="masterCard">
-      <h3>⚡ MASTER PACK 20</h3>
-      <div class="masterRow">
-        <div><span>TOTAL VOLTAGE</span><b id="masterV">1020 V</b></div>
-        <div><span>TOTAL CURRENT</span><b id="masterI">12.5 A</b></div>
-        <div><span>TEMPERATURE</span><b id="masterTemp">32.5 °C</b></div>
+  <!-- Full-Width Monitoring Dashboard -->
+  <div class="dash-shell hidden" id="dashShell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="logo-mark">🔋</div>
+        <div>
+          <div class="logo-title">Tkaar BMS <span class="live-pill"><span class="pulse-dot"></span>LIVE</span></div>
+          <div class="logo-sub">Master Pack 20 · 19 Series Packs · 304 Cells</div>
+        </div>
       </div>
-    </div>
 
-    <button onclick="showPackList()">View 19 Packs</button>
-    <button class="logout" onclick="location.reload()">Logout</button>
-  </div>
+      <div class="topbar-right">
+        <span class="sync-time" id="lastUpdated">Updated --:--:--</span>
+        <button class="btn-ghost" id="autoRefreshBtn" onclick="toggleAutoRefresh()">Auto: ON</button>
+        <button class="btn-ghost" onclick="refreshTelemetry()">↻ Refresh</button>
+        <span class="user-pill" id="activeUserLabel">Operator</span>
+        <button class="btn-danger" onclick="doLogout()">Logout</button>
+      </div>
+    </header>
 
-  <div class="box dash hidden" id="packListBox">
-    <h2>Select Pack</h2>
-    <p>Pack 1 to 19</p>
-    <div class="packs" id="packGrid"></div>
-    <button onclick="backToMaster()">Back</button>
-  </div>
+    <!-- Overview + 19 Packs Grid -->
+    <main class="dash-main" id="dashBox">
+      <section class="master-banner">
+        <div class="master-header">
+          <div>
+            <span class="eyebrow">SYSTEM OVERVIEW</span>
+            <h2>⚡ Master Pack 20</h2>
+          </div>
+          <div class="master-status-pill" id="masterHealthBadge">All 19 Packs Nominal</div>
+        </div>
 
-  <div class="box dash hidden" id="packDetailBox">
-    <h2 id="packTitle">Pack 1</h2>
-    <p>Live Battery Monitoring</p>
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">TOTAL VOLTAGE</span>
+            <b class="kpi-val" id="masterV">1020 V</b>
+            <span class="kpi-sub">Bus DC Link</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">TOTAL CURRENT</span>
+            <b class="kpi-val" id="masterI">12.5 A</b>
+            <span class="kpi-sub">Active Load</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">TEMPERATURE</span>
+            <b class="kpi-val" id="masterTemp">32.5 °C</b>
+            <span class="kpi-sub">Thermal Nominal</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">CELL SPREAD (ΔV)</span>
+            <b class="kpi-val" id="masterSpread">0.00 V</b>
+            <span class="kpi-sub" id="activePackCount">19 / 19 Packs Online</span>
+          </div>
+        </div>
+      </section>
 
-    <div class="top">
-      <div class="card"><span>PACK VOLTAGE</span><b id="packV">51.2 V</b></div>
-      <div class="card"><span>PACK CURRENT</span><b id="packI">12.5 A</b></div>
-      <div class="card" id="tempCard"><span>TEMPERATURE</span><b id="temp">32.5 °C</b></div>
-    </div>
+      <section class="packs-section" id="packListBox">
+        <div class="section-bar">
+          <div>
+            <h3>Battery Packs (1 – 19)</h3>
+            <p class="section-sub">Click any pack to inspect all 16 individual cell voltages</p>
+          </div>
+          <div class="section-controls">
+            <input type="text" id="packSearch" class="search-input" placeholder="Search pack (e.g. 5)..." oninput="renderPackGrid()">
+            <div class="filter-pills">
+              <button class="pill active" id="filterAll" onclick="setPackFilter('all')">All (19)</button>
+              <button class="pill" id="filterAlert" onclick="setPackFilter('watch')">Watch</button>
+            </div>
+          </div>
+        </div>
 
-    <div id="cellSection">
-      <h3>Cell Voltage - 16 Cells</h3>
-      <div class="cells" id="cellGrid"></div>
-    </div>
+        <div class="packs-grid" id="packGrid"></div>
+      </section>
+    </main>
 
-    <button onclick="backToDashboard()">Back</button>
+    <!-- Pack Detail View -->
+    <main class="dash-main hidden" id="packDetailBox">
+      <div class="detail-nav">
+        <button class="btn-ghost" onclick="backToDashboard()">← All 19 Packs</button>
+        <div class="detail-pager">
+          <button class="btn-ghost" id="prevPackBtn" onclick="stepPack(-1)">‹ Prev</button>
+          <button class="btn-ghost" id="nextPackBtn" onclick="stepPack(1)">Next ›</button>
+        </div>
+      </div>
+
+      <section class="detail-header-card">
+        <div class="detail-title-row">
+          <div>
+            <span class="eyebrow">PACK TELEMETRY</span>
+            <h2 id="packTitle">Pack 1</h2>
+          </div>
+          <span class="status-badge nominal" id="packStatusBadge">Nominal</span>
+        </div>
+
+        <div class="kpi-grid detail-kpis">
+          <div class="kpi-card">
+            <span class="kpi-label">PACK VOLTAGE</span>
+            <b class="kpi-val" id="packV">51.2 V</b>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">PACK CURRENT</span>
+            <b class="kpi-val" id="packI">12.5 A</b>
+          </div>
+          <div class="kpi-card" id="tempCard">
+            <span class="kpi-label">TEMPERATURE</span>
+            <b class="kpi-val" id="temp">32.5 °C</b>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">CELL SPREAD (ΔV)</span>
+            <b class="kpi-val" id="packDelta">0.00 V</b>
+            <span class="kpi-sub" id="packMinMax">Min -- V · Max -- V</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="cells-section" id="cellSection">
+        <div class="section-bar">
+          <div>
+            <h3>Cell Voltages — 16 Cells</h3>
+            <p class="section-sub">Nominal range: 3.00 V – 3.45 V · Highest &amp; lowest cells highlighted</p>
+          </div>
+        </div>
+        <div class="cells-grid" id="cellGrid"></div>
+      </section>
+    </main>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
